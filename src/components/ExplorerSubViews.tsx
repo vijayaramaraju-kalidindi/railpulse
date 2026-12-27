@@ -707,7 +707,7 @@ export function SearchAskView({
                       </div>
                     </div>
                     <span className="font-mono-num shrink-0 text-[11px] font-bold text-[var(--text-primary)]">
-                      {st?.active ? `≈${st.speedKmh}` : formatMinHHMM(t.depMin)}
+                      {st?.active ? `≈${st.speedKmh} km/h` : formatMinHHMM(t.depMin)}
                     </span>
                   </button>
                 );

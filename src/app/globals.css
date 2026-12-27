@@ -107,6 +107,18 @@ body {
   box-shadow: var(--ring-focus);
 }
 
+.maplibregl-ctrl-bottom-right {
+  z-index: 5 !important;
+}
+
+@media (max-width: 767px) {
+  .maplibregl-ctrl-bottom-right {
+    bottom: auto !important;
+    top: 56px !important;
+    right: 10px !important;
+  }
+}
+
 .maplibregl-ctrl-attrib {
   font-size: 10px !important;
   background: var(--surface-panel) !important;

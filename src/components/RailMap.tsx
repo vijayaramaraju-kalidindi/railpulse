@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Map as MapLibreMap, type GeoJSONSource } from 'maplibre-gl';
+import { Map as MapLibreMap, setWorkerUrl, type GeoJSONSource } from 'maplibre-gl';
 import { CATEGORY_MAP, INDIA_VIEW, MAP_STYLES } from '@/lib/constants';
 import type {
   FilterState,
@@ -40,25 +40,43 @@ interface RailMapProps {
   onMapReady?: (map: MapLibreMap | null) => void;
 }
 
-// Generate crisp heading-rotated isometric locomotive arrow icon for MapLibre
-function createTrainIcon(color: string): HTMLImageElement {
-  const size = 44;
-  const svg = `
-    <svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 44 44">
-      <defs>
-        <filter id="s" x="-30%" y="-30%" width="160%" height="160%">
-          <feDropShadow dx="0" dy="1.5" stdDeviation="2" flood-color="#0f172a" flood-opacity="0.38"/>
-        </filter>
-      </defs>
-      <g filter="url(#s)" transform="translate(22 22)">
-        <path d="M0 -15 L10 9 L0 4.5 L-10 9 Z" fill="${color}" stroke="#ffffff" stroke-width="2.2" stroke-linejoin="round"/>
-        <circle cx="0" cy="-3.5" r="2.1" fill="#ffffff" fill-opacity="0.92"/>
-      </g>
-    </svg>
-  `.trim();
-  const img = new Image(size, size);
-  img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
-  return img;
+// Synchronously render crisp heading-rotated train marker icon to ImageData for MapLibre
+function createTrainIconData(color: string): ImageData {
+  const size = 48;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+  ctx.translate(size / 2, size / 2);
+
+  // Subtle shadow
+  ctx.save();
+  ctx.shadowColor = 'rgba(15, 23, 42, 0.42)';
+  ctx.shadowBlur = 5;
+  ctx.shadowOffsetY = 2;
+
+  ctx.beginPath();
+  ctx.moveTo(0, -17);
+  ctx.lineTo(11, 10);
+  ctx.lineTo(0, 5);
+  ctx.lineTo(-11, 10);
+  ctx.closePath();
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.restore();
+
+  ctx.lineWidth = 2.6;
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = '#ffffff';
+  ctx.stroke();
+
+  // Center headlamp dot
+  ctx.beginPath();
+  ctx.arc(0, -4, 2.5, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgba(255,255,255,0.95)';
+  ctx.fill();
+
+  return ctx.getImageData(0, 0, size, size);
 }
 
 // Build a geographic circle polygon for Nearby radar radius
@@ -119,17 +137,16 @@ export function RailMap({
 
   // Register custom train sprite icons & custom data layers after style load
   const setupOverlays = (map: MapLibreMap, dark: boolean) => {
-    // Add train category icons
+    // Add train category icons synchronously via canvas ImageData
     (Object.keys(CATEGORY_MAP) as TrainCategory[]).forEach((cat) => {
       const id = `train-icon-${cat}`;
-      if (map.hasImage(id)) return;
       const color = dark ? CATEGORY_MAP[cat].darkColor : CATEGORY_MAP[cat].color;
-      const img = createTrainIcon(color);
-      img.onload = () => {
-        if (!map.hasImage(id)) {
-          map.addImage(id, img, { pixelRatio: 2 });
-        }
-      };
+      const data = createTrainIconData(color);
+      if (map.hasImage(id)) {
+        map.updateImage(id, data);
+      } else {
+        map.addImage(id, data, { pixelRatio: 2 });
+      }
     });
 
     // Optional Terrarium hillshade terrain source
@@ -359,10 +376,15 @@ export function RailMap({
         layout: {
           'icon-image': ['concat', 'train-icon-', ['get', 'category']],
           'icon-size': [
-            'case',
-            ['==', ['get', 'selected'], 1],
-            1.28,
-            ['interpolate', ['linear'], ['zoom'], 4, 0.56, 7, 0.78, 10, 0.96],
+            'interpolate',
+            ['linear'],
+            ['zoom'],
+            4,
+            ['case', ['==', ['get', 'selected'], 1], 1.15, 0.56],
+            7,
+            ['case', ['==', ['get', 'selected'], 1], 1.25, 0.78],
+            10,
+            ['case', ['==', ['get', 'selected'], 1], 1.38, 0.96],
           ],
           'icon-rotate': ['get', 'heading'],
           'icon-rotation-alignment': 'map',
@@ -443,44 +465,14 @@ export function RailMap({
         // Style might not expose building layer
       }
     }
-
-    // Interactive click handlers
-    map.on('click', (e) => {
-      if (pickPinModeRef.current) {
-        callbacksRef.current.onPickNearbyPin(e.lngLat.lat, e.lngLat.lng);
-        return;
-      }
-      const trainHits = map.queryRenderedFeatures(e.point, { layers: ['rp-trains-icon'] });
-      if (trainHits.length > 0) {
-        const num = trainHits[0].properties?.number;
-        if (num) callbacksRef.current.onSelectTrain(String(num));
-        return;
-      }
-      const stHits = map.queryRenderedFeatures(e.point, { layers: ['rp-stations-circle'] });
-      if (stHits.length > 0) {
-        const code = stHits[0].properties?.code;
-        if (code) callbacksRef.current.onSelectStation(String(code));
-      }
-    });
-
-    map.on('mouseenter', 'rp-trains-icon', () => {
-      map.getCanvas().style.cursor = 'pointer';
-    });
-    map.on('mouseleave', 'rp-trains-icon', () => {
-      map.getCanvas().style.cursor = pickPinModeRef.current ? 'crosshair' : '';
-    });
-    map.on('mouseenter', 'rp-stations-circle', () => {
-      map.getCanvas().style.cursor = 'pointer';
-    });
-    map.on('mouseleave', 'rp-stations-circle', () => {
-      map.getCanvas().style.cursor = pickPinModeRef.current ? 'crosshair' : '';
-    });
   };
 
   // Initialize MapLibre instance once
   useEffect(() => {
     if (!containerRef.current || mapRef.current) return;
     try {
+      // Point MapLibre v6 worker to static public ES module served with JS MIME type
+      setWorkerUrl('/maplibre-gl-worker.js');
       const map = new MapLibreMap({
         container: containerRef.current,
         style: isDark ? MAP_STYLES.dark : MAP_STYLES.light,
@@ -494,6 +486,40 @@ export function RailMap({
       map.on('load', () => {
         setupOverlays(map, isDark);
         setStyleVersion((v) => v + 1);
+      });
+
+      // Bind interaction handlers once on map instance
+      map.on('click', (e) => {
+        if (pickPinModeRef.current) {
+          callbacksRef.current.onPickNearbyPin(e.lngLat.lat, e.lngLat.lng);
+          return;
+        }
+        if (map.getLayer('rp-trains-icon')) {
+          const trainHits = map.queryRenderedFeatures(e.point, { layers: ['rp-trains-icon'] });
+          if (trainHits.length > 0) {
+            const num = trainHits[0].properties?.number;
+            if (num) callbacksRef.current.onSelectTrain(String(num));
+            return;
+          }
+        }
+        if (map.getLayer('rp-stations-circle')) {
+          const stHits = map.queryRenderedFeatures(e.point, { layers: ['rp-stations-circle'] });
+          if (stHits.length > 0) {
+            const code = stHits[0].properties?.code;
+            if (code) callbacksRef.current.onSelectStation(String(code));
+          }
+        }
+      });
+
+      map.on('mousemove', (e) => {
+        if (pickPinModeRef.current) {
+          map.getCanvas().style.cursor = 'crosshair';
+          return;
+        }
+        const queryLayers = ['rp-trains-icon', 'rp-stations-circle'].filter((id) => map.getLayer(id));
+        if (queryLayers.length === 0) return;
+        const hits = map.queryRenderedFeatures(e.point, { layers: queryLayers });
+        map.getCanvas().style.cursor = hits.length > 0 ? 'pointer' : '';
       });
 
       map.on('moveend', () => {

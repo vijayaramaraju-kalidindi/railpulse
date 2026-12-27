@@ -212,16 +212,19 @@ export function Ride3DModal({ train, liveState, minuteOfDay, onClose }: Ride3DMo
     locoBody.castShadow = true;
     locoGroup.add(locoBody);
 
-    // Aerodynamic nose for Vande Bharat or angled front for WAP-7
+    // Aerodynamic nose for Vande Bharat (smooth rounded bullet fairing) or angled front for WAP-7
+    const noseMat = new THREE.MeshStandardMaterial({
+      color: isVB ? '#0066ff' : stripeColor,
+      roughness: 0.24,
+      metalness: 0.35,
+    });
     const nose = new THREE.Mesh(
-      isVB ? new THREE.ConeGeometry(1.72, 3.4, 4) : new THREE.BoxGeometry(3.06, 2.2, 1.4),
-      new THREE.MeshStandardMaterial({ color: isVB ? '#0066ff' : stripeColor, roughness: 0.28, metalness: 0.35 })
+      isVB ? new THREE.SphereGeometry(1.52, 24, 18) : new THREE.BoxGeometry(3.06, 2.2, 1.4),
+      noseMat
     );
     if (isVB) {
-      nose.rotation.x = -Math.PI / 2;
-      nose.rotation.y = Math.PI / 4;
-      nose.scale.set(1.22, 1, 1.1);
-      nose.position.set(0, 1.9, -8.35);
+      nose.scale.set(1.0, 1.04, 1.95);
+      nose.position.set(0, 2.08, -6.5);
     } else {
       nose.position.set(0, 1.7, -7.2);
     }
@@ -251,11 +254,14 @@ export function Ride3DModal({ train, liveState, minuteOfDay, onClose }: Ride3DMo
     pantoStem.rotation.x = 0.22;
     locoGroup.add(panto, pantoStem);
 
-    // Glowing headlight lens
+    // Twin symmetric headlight lenses
     const lampMat = new THREE.MeshBasicMaterial({ color: '#fffde7' });
-    const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 12), lampMat);
-    lamp.position.set(0, 2.45, isVB ? -9.5 : -7.95);
-    locoGroup.add(lamp);
+    const lampZ = isVB ? -9.1 : -7.95;
+    [-0.68, 0.68].forEach((lx) => {
+      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 12), lampMat);
+      lamp.position.set(lx, 2.05, lampZ);
+      locoGroup.add(lamp);
+    });
     locoGroup.add(headlight, headlight.target);
 
     // Bogies
@@ -428,7 +434,7 @@ export function Ride3DModal({ train, liveState, minuteOfDay, onClose }: Ride3DMo
 
   return (
     <div
-      className="fixed inset-0 z-50 flex flex-col bg-[#081020]"
+      className="fixed inset-0 z-50 flex h-[100dvh] w-screen flex-col bg-[#081020]"
       role="dialog"
       aria-modal="true"
       aria-label={`Ride 3D view for ${train.name}`}

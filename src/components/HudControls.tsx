@@ -467,27 +467,29 @@ export function HudControls({
         )}
       </AnimatePresence>
 
-      {/* BOTTOM-CENTER: Desktop Train Type Legend Bar */}
-      <div className="pointer-events-none fixed bottom-4 left-1/2 z-20 hidden -translate-x-1/2 lg:flex items-center gap-1 glass-chip rounded-full px-2.5 py-1.5">
-        {TRAIN_CATEGORIES.filter((c) => (categoryCounts[c.id] || 0) > 0 || c.id === 'vande_bharat').map((cat) => {
-          const active = filters.categories.includes(cat.id);
-          return (
-            <button
-              key={cat.id}
-              onClick={() => onToggleCategory(cat.id)}
-              className={cn(
-                'rp-btn pointer-events-auto flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold',
-                active
-                  ? 'text-[var(--text-primary)] hover:bg-[var(--surface-hover)]'
-                  : 'text-[var(--text-muted)] opacity-45 line-through'
-              )}
-              title={`Toggle ${CATEGORY_MAP[cat.id].label}`}
-            >
-              <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: cat.color }} />
-              {cat.shortLabel}
-            </button>
-          );
-        })}
+      {/* BOTTOM-CENTER: Desktop Train Type Legend Bar (positioned clear of left sidebar) */}
+      <div className="pointer-events-none fixed bottom-4 z-20 hidden lg:flex items-center justify-center lg:left-[416px] lg:right-[68px]">
+        <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-0.5 glass-chip rounded-full px-2 py-1">
+          {TRAIN_CATEGORIES.filter((c) => (categoryCounts[c.id] || 0) > 0 || c.id === 'vande_bharat').map((cat) => {
+            const active = filters.categories.includes(cat.id);
+            return (
+              <button
+                key={cat.id}
+                onClick={() => onToggleCategory(cat.id)}
+                className={cn(
+                  'rp-btn flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold',
+                  active
+                    ? 'text-[var(--text-primary)] hover:bg-[var(--surface-hover)]'
+                    : 'text-[var(--text-muted)] opacity-45 line-through'
+                )}
+                title={`Toggle ${CATEGORY_MAP[cat.id].label}`}
+              >
+                <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: cat.color }} />
+                {cat.shortLabel}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* BOTTOM-RIGHT: Map Navigation Controls */}
