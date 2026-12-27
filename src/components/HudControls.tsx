@@ -467,8 +467,8 @@ export function HudControls({
         )}
       </AnimatePresence>
 
-      {/* BOTTOM-CENTER: Desktop Train Type Legend Bar (positioned clear of left sidebar) */}
-      <div className="pointer-events-none fixed bottom-4 z-20 hidden lg:flex items-center justify-center lg:left-[416px] lg:right-[68px]">
+      {/* BOTTOM-CENTER: Desktop Train Type Legend Bar (positioned clear of left sidebar & attribution) */}
+      <div className="pointer-events-none fixed bottom-8 z-20 hidden lg:flex items-center justify-center lg:left-[416px] lg:right-[68px]">
         <div className="pointer-events-auto flex flex-wrap items-center justify-center gap-0.5 glass-chip rounded-full px-2 py-1">
           {TRAIN_CATEGORIES.filter((c) => (categoryCounts[c.id] || 0) > 0 || c.id === 'vande_bharat').map((cat) => {
             const active = filters.categories.includes(cat.id);

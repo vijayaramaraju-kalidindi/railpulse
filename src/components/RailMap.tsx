@@ -239,6 +239,7 @@ export function RailMap({
         layout: {
           visibility: layers.stations && layers.placeNames ? 'visible' : 'none',
           'text-field': ['get', 'code'],
+          'text-font': ['Noto Sans Regular'],
           'text-size': 10,
           'text-offset': [0, 1.15],
           'text-anchor': 'top',
@@ -409,6 +410,7 @@ export function RailMap({
             ['concat', ['get', 'number'], ' · ≈', ['to-string', ['get', 'speed']], ' km/h'],
             ['get', 'number'],
           ],
+          'text-font': ['Noto Sans Regular'],
           'text-size': ['case', ['==', ['get', 'selected'], 1], 11.5, 10],
           'text-offset': [0, 1.35],
           'text-anchor': 'top',
