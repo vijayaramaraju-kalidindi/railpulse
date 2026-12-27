@@ -40,40 +40,40 @@ interface RailMapProps {
   onMapReady?: (map: MapLibreMap | null) => void;
 }
 
-// Synchronously render crisp heading-rotated train marker icon to ImageData for MapLibre
+// Synchronously render crisp, high-visibility heading-rotated train marker icon to ImageData for MapLibre
 function createTrainIconData(color: string): ImageData {
-  const size = 48;
+  const size = 56;
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;
   const ctx = canvas.getContext('2d')!;
   ctx.translate(size / 2, size / 2);
 
-  // Subtle shadow
+  // Subtle drop shadow for crisp lift over light & dark tiles
   ctx.save();
-  ctx.shadowColor = 'rgba(15, 23, 42, 0.42)';
-  ctx.shadowBlur = 5;
+  ctx.shadowColor = 'rgba(15, 23, 42, 0.48)';
+  ctx.shadowBlur = 6;
   ctx.shadowOffsetY = 2;
 
   ctx.beginPath();
-  ctx.moveTo(0, -17);
-  ctx.lineTo(11, 10);
-  ctx.lineTo(0, 5);
-  ctx.lineTo(-11, 10);
+  ctx.moveTo(0, -21);
+  ctx.lineTo(14, 13);
+  ctx.lineTo(0, 6.5);
+  ctx.lineTo(-14, 13);
   ctx.closePath();
   ctx.fillStyle = color;
   ctx.fill();
   ctx.restore();
 
-  ctx.lineWidth = 2.6;
+  ctx.lineWidth = 3;
   ctx.lineJoin = 'round';
   ctx.strokeStyle = '#ffffff';
   ctx.stroke();
 
   // Center headlamp dot
   ctx.beginPath();
-  ctx.arc(0, -4, 2.5, 0, Math.PI * 2);
-  ctx.fillStyle = 'rgba(255,255,255,0.95)';
+  ctx.arc(0, -4.5, 3, 0, Math.PI * 2);
+  ctx.fillStyle = '#ffffff';
   ctx.fill();
 
   return ctx.getImageData(0, 0, size, size);
@@ -135,8 +135,25 @@ export function RailMap({
     callbacksRef.current = { onSelectTrain, onSelectStation, onPickNearbyPin, onZoomChange, onMapReady };
   }, [onSelectTrain, onSelectStation, onPickNearbyPin, onZoomChange, onMapReady]);
 
-  // Register custom train sprite icons & custom data layers after style load
+  const isDarkRef = useRef(isDark);
+  useEffect(() => {
+    isDarkRef.current = isDark;
+  }, [isDark]);
+
+  const layersRef = useRef(layers);
+  useEffect(() => {
+    layersRef.current = layers;
+  }, [layers]);
+
+  const dataRef = useRef({ stations, networkGeoJson });
+  useEffect(() => {
+    dataRef.current = { stations, networkGeoJson };
+  }, [stations, networkGeoJson]);
+
+  // Register custom train sprite icons & custom data layers IMMEDIATELY on style.load
+  // (never wait for map.on('load') which stalls on slow raster tiles/sprites)
   const setupOverlays = (map: MapLibreMap, dark: boolean) => {
+    const curLayers = layersRef.current;
     // Add train category icons synchronously via canvas ImageData
     (Object.keys(CATEGORY_MAP) as TrainCategory[]).forEach((cat) => {
       const id = `train-icon-${cat}`;
@@ -149,35 +166,11 @@ export function RailMap({
       }
     });
 
-    // Optional Terrarium hillshade terrain source
-    if (!map.getSource('terrarium-dem')) {
-      map.addSource('terrarium-dem', {
-        type: 'raster-dem',
-        tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
-        tileSize: 256,
-        encoding: 'terrarium',
-        maxzoom: 12,
-      });
-    }
-    if (!map.getLayer('rp-hillshade')) {
-      map.addLayer({
-        id: 'rp-hillshade',
-        type: 'hillshade',
-        source: 'terrarium-dem',
-        layout: { visibility: layers.terrain ? 'visible' : 'none' },
-        paint: {
-          'hillshade-exaggeration': dark ? 0.35 : 0.28,
-          'hillshade-shadow-color': dark ? '#020617' : '#64748b',
-          'hillshade-highlight-color': dark ? '#334155' : '#ffffff',
-        },
-      });
-    }
-
     // Rail network overlay
     if (!map.getSource('rp-network')) {
       map.addSource('rp-network', {
         type: 'geojson',
-        data: networkGeoJson ?? { type: 'FeatureCollection', features: [] },
+        data: dataRef.current.networkGeoJson ?? { type: 'FeatureCollection', features: [] },
       });
     }
     if (!map.getLayer('rp-network-line')) {
@@ -186,14 +179,14 @@ export function RailMap({
         type: 'line',
         source: 'rp-network',
         layout: {
-          visibility: layers.railNetwork ? 'visible' : 'none',
+          visibility: curLayers.railNetwork ? 'visible' : 'none',
           'line-cap': 'round',
           'line-join': 'round',
         },
         paint: {
           'line-color': dark ? '#60a5fa' : '#334155',
-          'line-opacity': ['interpolate', ['linear'], ['zoom'], 4, dark ? 0.24 : 0.16, 8, dark ? 0.42 : 0.28],
-          'line-width': ['interpolate', ['linear'], ['zoom'], 4, 0.9, 8, 1.8, 12, 2.4],
+          'line-opacity': ['interpolate', ['linear'], ['zoom'], 4, dark ? 0.30 : 0.20, 8, dark ? 0.45 : 0.30],
+          'line-width': ['interpolate', ['linear'], ['zoom'], 4, 1.0, 8, 1.9, 12, 2.5],
         },
       });
     }
@@ -369,6 +362,21 @@ export function RailMap({
         },
       });
     }
+    if (!map.getLayer('rp-trains-dot')) {
+      map.addLayer({
+        id: 'rp-trains-dot',
+        type: 'circle',
+        source: 'rp-trains',
+        paint: {
+          'circle-radius': ['interpolate', ['linear'], ['zoom'], 4, 3.8, 7, 4.8, 10, 5.5],
+          'circle-color': ['get', 'color'],
+          'circle-stroke-color': '#ffffff',
+          'circle-stroke-width': 1.2,
+          'circle-opacity': ['case', ['==', ['get', 'dimmed'], 1], 0.18, 0.85],
+          'circle-stroke-opacity': ['case', ['==', ['get', 'dimmed'], 1], 0.15, 0.9],
+        },
+      });
+    }
     if (!map.getLayer('rp-trains-icon')) {
       map.addLayer({
         id: 'rp-trains-icon',
@@ -381,11 +389,11 @@ export function RailMap({
             ['linear'],
             ['zoom'],
             4,
-            ['case', ['==', ['get', 'selected'], 1], 1.15, 0.56],
+            ['case', ['==', ['get', 'selected'], 1], 1.15, 0.64],
             7,
-            ['case', ['==', ['get', 'selected'], 1], 1.25, 0.78],
+            ['case', ['==', ['get', 'selected'], 1], 1.28, 0.84],
             10,
-            ['case', ['==', ['get', 'selected'], 1], 1.38, 0.96],
+            ['case', ['==', ['get', 'selected'], 1], 1.4, 1.02],
           ],
           'icon-rotate': ['get', 'heading'],
           'icon-rotation-alignment': 'map',
@@ -393,7 +401,7 @@ export function RailMap({
           'icon-ignore-placement': true,
         },
         paint: {
-          'icon-opacity': ['case', ['==', ['get', 'dimmed'], 1], 0.25, 1],
+          'icon-opacity': ['case', ['==', ['get', 'dimmed'], 1], 0.22, 1],
         },
       });
     }
@@ -455,7 +463,7 @@ export function RailMap({
           'source-layer': 'building',
           type: 'fill-extrusion',
           minzoom: 13.5,
-          layout: { visibility: layers.buildings3d ? 'visible' : 'none' },
+          layout: { visibility: curLayers.buildings3d ? 'visible' : 'none' },
           paint: {
             'fill-extrusion-color': dark ? '#334155' : '#cbd5e1',
             'fill-extrusion-height': ['coalesce', ['get', 'render_height'], 12],
@@ -475,20 +483,31 @@ export function RailMap({
     try {
       // Point MapLibre v6 worker to static public ES module served with JS MIME type
       setWorkerUrl('/maplibre-gl-worker.js');
+      const isDesktop = window.innerWidth >= 768;
       const map = new MapLibreMap({
         container: containerRef.current,
         style: isDark ? MAP_STYLES.dark : MAP_STYLES.light,
-        center: INDIA_VIEW.center,
-        zoom: INDIA_VIEW.zoom,
+        // Shift center slightly west on desktop so India sits dead-center beside the 390px sidebar
+        center: isDesktop ? [75.2, 22.1] : INDIA_VIEW.center,
+        zoom: isDesktop ? 4.45 : 3.9,
         minZoom: 3.4,
         maxZoom: 16.5,
         attributionControl: { compact: true },
       });
 
-      map.on('load', () => {
-        setupOverlays(map, isDark);
-        setStyleVersion((v) => v + 1);
-      });
+      const mountOverlays = () => {
+        if (!map.getSource('rp-trains')) {
+          setupOverlays(map, isDarkRef.current);
+          setStyleVersion((v) => v + 1);
+        }
+      };
+
+      // Attach overlays IMMEDIATELY on style.load (do NOT wait for map.on('load') raster tile stalls!)
+      map.on('style.load', mountOverlays);
+      map.on('load', mountOverlays);
+      if (map.isStyleLoaded()) {
+        mountOverlays();
+      }
 
       // Bind interaction handlers once on map instance
       map.on('click', (e) => {
@@ -496,8 +515,9 @@ export function RailMap({
           callbacksRef.current.onPickNearbyPin(e.lngLat.lat, e.lngLat.lng);
           return;
         }
-        if (map.getLayer('rp-trains-icon')) {
-          const trainHits = map.queryRenderedFeatures(e.point, { layers: ['rp-trains-icon'] });
+        if (map.getLayer('rp-trains-icon') || map.getLayer('rp-trains-dot')) {
+          const tLayers = ['rp-trains-icon', 'rp-trains-dot'].filter((id) => map.getLayer(id));
+          const trainHits = map.queryRenderedFeatures(e.point, { layers: tLayers });
           if (trainHits.length > 0) {
             const num = trainHits[0].properties?.number;
             if (num) callbacksRef.current.onSelectTrain(String(num));
@@ -518,7 +538,7 @@ export function RailMap({
           map.getCanvas().style.cursor = 'crosshair';
           return;
         }
-        const queryLayers = ['rp-trains-icon', 'rp-stations-circle'].filter((id) => map.getLayer(id));
+        const queryLayers = ['rp-trains-icon', 'rp-trains-dot', 'rp-stations-circle'].filter((id) => map.getLayer(id));
         if (queryLayers.length === 0) return;
         const hits = map.queryRenderedFeatures(e.point, { layers: queryLayers });
         map.getCanvas().style.cursor = hits.length > 0 ? 'pointer' : '';
@@ -550,10 +570,7 @@ export function RailMap({
     if (!map || prevDarkRef.current === isDark) return;
     prevDarkRef.current = isDark;
     map.setStyle(isDark ? MAP_STYLES.dark : MAP_STYLES.light);
-    map.once('style.load', () => {
-      setupOverlays(map, isDark);
-      setStyleVersion((v) => v + 1);
-    });
+    // style.load listener mounted at init will re-run setupOverlays with isDarkRef.current
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isDark]);
 
@@ -583,7 +600,10 @@ export function RailMap({
     const map = mapRef.current;
     if (!map || !networkGeoJson) return;
     const src = map.getSource('rp-network') as GeoJSONSource | undefined;
-    src?.setData(networkGeoJson);
+    if (src) {
+      src.setData(networkGeoJson);
+      map.triggerRepaint();
+    }
   }, [networkGeoJson, styleVersion]);
 
   // Push stations GeoJSON
@@ -600,6 +620,7 @@ export function RailMap({
         geometry: { type: 'Point', coordinates: [s.lon, s.lat] },
       })),
     });
+    map.triggerRepaint();
   }, [stations, styleVersion]);
 
   // Sync layer visibility toggles
@@ -615,9 +636,35 @@ export function RailMap({
     setVis('rp-stations-circle', layers.stations);
     setVis('rp-stations-label', layers.stations && layers.placeNames);
     setVis('rp-delay-halos', layers.delayHalos);
-    setVis('rp-hillshade', layers.terrain);
     setVis('rp-3d-buildings', layers.buildings3d);
-  }, [layers, styleVersion]);
+
+    // Lazily mount optional Terrarium DEM hillshade only when toggled on
+    if (layers.terrain && !map.getSource('terrarium-dem') && map.isStyleLoaded()) {
+      map.addSource('terrarium-dem', {
+        type: 'raster-dem',
+        tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
+        tileSize: 256,
+        encoding: 'terrarium',
+        maxzoom: 12,
+      });
+      map.addLayer(
+        {
+          id: 'rp-hillshade',
+          type: 'hillshade',
+          source: 'terrarium-dem',
+          layout: { visibility: 'visible' },
+          paint: {
+            'hillshade-exaggeration': isDark ? 0.35 : 0.28,
+            'hillshade-shadow-color': isDark ? '#020617' : '#64748b',
+            'hillshade-highlight-color': isDark ? '#334155' : '#ffffff',
+          },
+        },
+        map.getLayer('rp-network-line') ? 'rp-network-line' : undefined
+      );
+    } else {
+      setVis('rp-hillshade', layers.terrain);
+    }
+  }, [layers, isDark, styleVersion]);
 
   // Push live train positions (GPU GeoJSON update — zero React DOM marker thrash!)
   useEffect(() => {
@@ -639,12 +686,14 @@ export function RailMap({
       if (!st.active && selectedTrain?.number !== t.number) continue;
 
       const isSel = selectedTrain?.number === t.number;
+      const catColor = isDark ? CATEGORY_MAP[t.category].darkColor : CATEGORY_MAP[t.category].color;
       features.push({
         type: 'Feature',
         properties: {
           number: t.number,
           name: t.name,
           category: t.category,
+          color: catColor,
           heading: st.heading,
           speed: st.speedKmh,
           delay: st.delayMin,
@@ -659,7 +708,8 @@ export function RailMap({
     }
 
     src.setData({ type: 'FeatureCollection', features });
-  }, [trains, liveStates, filters, selectedTrain, styleVersion]);
+    map.triggerRepaint();
+  }, [trains, liveStates, filters, selectedTrain, isDark, styleVersion]);
 
   // Push selected train route & stops highlight
   useEffect(() => {
