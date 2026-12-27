@@ -1,0 +1,83 @@
+{
+  "$schema": "https://design-tokens.org/schema.json",
+  "name": "RailPulse Design Tokens",
+  "version": "1.0.0",
+  "description": "Design system tokens for RailPulse — live Indian Railways radar & 3D explorer, following ECC design-system and frontend-design-direction standards.",
+  "color": {
+    "surface": {
+      "light": {
+        "canvas": "#eef5fa",
+        "panel": "rgba(255, 255, 255, 0.84)",
+        "panelSolid": "#ffffff",
+        "panelMuted": "rgba(241, 245, 249, 0.86)",
+        "border": "rgba(15, 23, 42, 0.10)",
+        "borderStrong": "rgba(15, 23, 42, 0.18)",
+        "textPrimary": "#0f172a",
+        "textSecondary": "#475569",
+        "textMuted": "#64748b",
+        "accent": "#0066ff",
+        "accentSoft": "rgba(0, 102, 255, 0.10)"
+      },
+      "dark": {
+        "canvas": "#0b1220",
+        "panel": "rgba(15, 23, 42, 0.82)",
+        "panelSolid": "#0f172a",
+        "panelMuted": "rgba(30, 41, 59, 0.78)",
+        "border": "rgba(148, 163, 184, 0.16)",
+        "borderStrong": "rgba(148, 163, 184, 0.28)",
+        "textPrimary": "#f8fafc",
+        "textSecondary": "#cbd5e1",
+        "textMuted": "#94a3b8",
+        "accent": "#3b82f6",
+        "accentSoft": "rgba(59, 130, 246, 0.18)"
+      }
+    },
+    "trainCategory": {
+      "vande_bharat": { "hex": "#0066ff", "label": "Vande Bharat", "darkHex": "#3b82f6" },
+      "rajdhani": { "hex": "#e11d48", "label": "Rajdhani", "darkHex": "#fb7185" },
+      "shatabdi": { "hex": "#7c3aed", "label": "Shatabdi", "darkHex": "#a78bfa" },
+      "express": { "hex": "#ea580c", "label": "Express", "darkHex": "#fb923c" },
+      "passenger": { "hex": "#16a34a", "label": "Passenger", "darkHex": "#4ade80" },
+      "suburban": { "hex": "#0d9488", "label": "Suburban", "darkHex": "#2dd4bf" },
+      "special": { "hex": "#db2777", "label": "Special", "darkHex": "#f472b6" },
+      "parcel": { "hex": "#92400e", "label": "Parcel", "darkHex": "#d97706" }
+    },
+    "status": {
+      "onTime": "#16a34a",
+      "slightDelay": "#d97706",
+      "delayed": "#dc2626",
+      "live": "#10b981",
+      "stationBoardYellow": "#facc15",
+      "stationBoardInk": "#111827"
+    }
+  },
+  "typography": {
+    "fontSans": "var(--font-plus-jakarta-sans), ui-sans-serif, system-ui, sans-serif",
+    "fontMono": "var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace",
+    "numeric": "tabular-nums"
+  },
+  "radius": {
+    "panelOuter": "20px",
+    "card": "14px",
+    "control": "10px",
+    "pill": "9999px"
+  },
+  "shadow": {
+    "hud": "0 8px 30px rgba(15, 23, 42, 0.12), 0 1px 2px rgba(15, 23, 42, 0.06)",
+    "hudDark": "0 12px 36px rgba(2, 6, 23, 0.55), 0 1px 0 rgba(255, 255, 255, 0.06) inset",
+    "chip": "0 2px 8px rgba(15, 23, 42, 0.08)"
+  },
+  "motion": {
+    "fast": "150ms",
+    "normal": "220ms",
+    "slow": "320ms",
+    "easeOut": "cubic-bezier(0.16, 1, 0.3, 1)",
+    "springSnappy": { "type": "spring", "stiffness": 420, "damping": 34, "mass": 0.8 },
+    "springSheet": { "type": "spring", "stiffness": 340, "damping": 32, "mass": 0.9 }
+  },
+  "layout": {
+    "sidebarWidthDesktop": "392px",
+    "hudTopOffset": "16px",
+    "breakpointMobile": "768px"
+  }
+}

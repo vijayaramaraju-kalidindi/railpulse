@@ -1,0 +1,19 @@
+{
+  "generatedAt": "2026-12-27T06:18:24.679Z",
+  "source": "DataMeet Indian Railways (CC0) + curated Vande Bharat corridors",
+  "totalSourceStations": 8697,
+  "totalSourceTrains": 5208,
+  "exportedStations": 1804,
+  "exportedTrains": 1188,
+  "vandeBharatAdded": 40,
+  "categoryCounts": {
+    "vande_bharat": 40,
+    "rajdhani": 48,
+    "shatabdi": 70,
+    "express": 540,
+    "passenger": 220,
+    "suburban": 180,
+    "special": 90
+  },
+  "hasRealSchedules": false
+}
